@@ -38,13 +38,10 @@ h1{font-size:34px;letter-spacing:-.6px;margin:0}
 .cat{padding:14px 0;border-top:.5px solid var(--line)}.cat:first-child{border-top:0}
 .btn{width:100%;background:var(--blue);color:#fff;font-weight:600;padding:15px;border-radius:16px;font-size:17px;margin-bottom:14px}
 .btn[disabled]{opacity:.35}
-.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(380px,calc(100% - 28px));height:62px;border-radius:34px;display:flex;align-items:center;justify-content:space-around;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);box-shadow:0 8px 30px rgba(0,0,0,.18);z-index:5}
-.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10px;text-align:center;line-height:1.1;color:var(--t2);transition:all .3s cubic-bezier(.3,1.4,.5,1)}
-.tab b{font-size:21px;font-weight:400}
-.tab.on{color:var(--blue)}
-.tab.mid2{flex:1.35;transform:translateY(-12px)}
-.tab.mid2 b{width:60px;height:60px;border-radius:50%;background:var(--card);box-shadow:0 6px 20px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:-2px}
-.tab.mid2.on b{background:var(--blue);filter:none}
+.tabs{--i:0;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(380px,calc(100% - 28px));padding:6px;border-radius:26px;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);box-shadow:0 8px 30px rgba(0,0,0,.18),0 0 0 .5px var(--line);z-index:5}
+.thumb{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/4);border-radius:20px;background:var(--fill);transform:translateX(calc(var(--i)*100%));transition:transform .5s cubic-bezier(.3,1.25,.5,1)}
+.tab{position:relative;z-index:1;font-size:26px;line-height:1;padding:14px 0;filter:grayscale(.6);opacity:.6;transition:all .3s}
+.tab.on{filter:none;opacity:1;transform:scale(1.12)}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .3s;z-index:9}
 .ov.on{opacity:1;pointer-events:auto}
 .sh{position:fixed;left:50%;bottom:0;width:100%;max-width:480px;max-height:92vh;overflow:auto;background:var(--bg);border-radius:28px 28px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,105%);transition:transform .45s cubic-bezier(.2,.9,.25,1);z-index:10}
@@ -72,15 +69,14 @@ h1{font-size:34px;letter-spacing:-.6px;margin:0}
 <section class="scr on" id="s1"></section>
 <section class="scr" id="s2"></section>
 <section class="scr" id="s3"></section>
-<nav class="tabs">
-<button class="tab" data-t="0"><b>🏦</b>Сбережения</button>
-<button class="tab mid2 on" data-t="1"><b>◔</b>Главная</button>
-<button class="tab" data-t="2"><b>🧾</b>Траты и сбережения</button>
-<button class="tab" data-t="3"><b>📊</b>Статистика</button>
-</nav>
+<nav class="tabs"><i class="thumb"></i>
+<button class="tab on" data-t="1" aria-label="Главная">🏠</button>
+<button class="tab" data-t="2" aria-label="Траты">🧾</button>
+<button class="tab" data-t="0" aria-label="Сбережения">🏦</button>
+<button class="tab" data-t="3" aria-label="Статистика">📊</button></nav>
 <div class="ov" id="ov"></div><div class="sh" id="sh"></div><div class="toast" id="tt"></div>
 <script>
-const CATS=[['Еда','🛒','#ff9500',20000,25000],['Развлечения','🎬','#af52de',3000,5000],['Транспорт','🚌','#5ac8fa',700,1000],['Одежда','👕','#ff2d55',3000,5000],['Рестораны','🍽️','#ff6b35',3000,5000],['Техника','💻','#5856d6',10000,15000],['Здоровье','💊','#30b0c7',1500,3000],['Красота','💄','#ff6482',1500,3000],['Алкоголь','🍷','#a2845e',2000,3000],['Прочее','📦','#8e8e93',0,0]];
+const CATS=[['Еда','🛒','#ff9500',25000],['Для дома','🛋️','#ffcc00',0],['Развлечения','🎬','#af52de',5000],['Транспорт','🚌','#5ac8fa',1000],['Одежда','👕','#ff2d55',5000],['Рестораны','🍽️','#ff6b35',5000],['Техника','💻','#5856d6',15000],['Здоровье','💊','#30b0c7',3000],['Красота','💄','#ff6482',3000],['Алкоголь','🍷','#a2845e',3000],['Прочее','📦','#8e8e93',5000]];
 const SHOPS=['Магнит','Пятерочка','Чижик','Победа','КБ'];
 const MN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'],D=new Date(),M=D.getFullYear()+'-'+String(D.getMonth()+1).padStart(2,'0'),LBL=MN[D.getMonth()]+' '+D.getFullYear(),mn=k=>MN[+k.slice(5)-1]+' '+k.slice(0,4);
 let clr=0,clrE=0;
@@ -134,7 +130,7 @@ $('s2').innerHTML=`<div class="top"><div><h1 style="font-size:28px">Траты �
 ${clr?'<div class="row cat"><span>Очистить все доходы?</span><span><button style="color:var(--r);font-weight:600" onclick="S.i=S.i.filter(x=>x[2]!==M);save();clr=0;render();toast(\'Доходы очищены\')">Да</button><button style="color:var(--blue);font-weight:600;margin-left:14px" onclick="clr=0;spend()">Отмена</button></span></div>':''}
 ${I().map(x=>`<div class="row cat"><span>${x[0]}</span><b class="pos">+${f(x[1])}</b></div>`).join('')||'<div class="sub" style="padding-top:10px">Пока нет доходов</div>'}
 <div class="row cat"><span class="lab">Всего</span><b>${f(T().inc)}</b></div></div>
-<div class="card"><div class="row"><span class="lab">Расходы</span>${E().length&&!clrE?'<button style="color:var(--r);font-weight:600" onclick="clrE=1;spend()">Очистить</button>':''}</div>${clrE?'<div class="row cat"><span>Очистить все траты?</span><span><button style="color:var(--r);font-weight:600" onclick="S.e=S.e.filter(x=>x[3]!==M);save();clrE=0;render();toast(\'Траты очищены\')">Да</button><button style="color:var(--blue);font-weight:600;margin-left:14px" onclick="clrE=0;spend()">Отмена</button></span></div>':''}${CATS.map(c=>{const v=spent(c[0]),col=!c[3]?'var(--t2)':v>=c[4]?'var(--r)':v>=c[3]?'var(--o)':'var(--g)',w=c[4]?Math.min(100,v/c[4]*100):0;return `<div class="cat"><div class="row"><span>${c[1]} ${c[0]}</span><b>${f(v)}</b></div>${c[4]?`<div class="bar"><i style="background:${col};--w:${w}%" data-w="${w}"></i></div><div class="sub" style="font-size:12px;margin-top:5px">лимит: ${f(c[3])} / ${f(c[4])}</div>`:''}</div>`}).join('')}</div>`;
+<div class="card"><div class="row"><span class="lab">Расходы</span>${E().length&&!clrE?'<button style="color:var(--r);font-weight:600" onclick="clrE=1;spend()">Очистить</button>':''}</div>${clrE?'<div class="row cat"><span>Очистить все траты?</span><span><button style="color:var(--r);font-weight:600" onclick="S.e=S.e.filter(x=>x[3]!==M);save();clrE=0;render();toast(\'Траты очищены\')">Да</button><button style="color:var(--blue);font-weight:600;margin-left:14px" onclick="clrE=0;spend()">Отмена</button></span></div>':''}${CATS.map(c=>{const v=spent(c[0]),col=v>=c[3]?'var(--r)':'var(--g)',w=c[3]?Math.min(100,v/c[3]*100):0;return `<div class="cat"><div class="row"><span>${c[1]} ${c[0]}</span><b>${f(v)}</b></div>${c[3]?`<div class="bar"><i style="background:${col};--w:${w}%" data-w="${w}"></i></div><div class="sub" style="font-size:12px;margin-top:5px">лимит: ${f(c[3])}</div>`:''}</div>`}).join('')}</div>`;
 requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#s2 .bar i').forEach(b=>b.style.width=b.dataset.w+'%')));
 }
 function sav(){
@@ -197,7 +193,7 @@ q('[data-k]',e=>{const k=e.dataset.k;sh.a=k==='⌫'?sh.a.slice(0,-1):(sh.a+k).re
 $('sv').onclick=()=>{if(!ok)return;const a=+sh.a;if(sh.m==='e')S.e.push([sh.c,sh.sub||'',a,M,TDY()]);else if(sh.m==='i')S.i.push([sh.w,a,M,TDY()]);else S.s.push({t:sh.m==='p'?'+':'-',a,m:M});save();closeSheet();render();toast({e:'Трата добавлена',i:'Доход добавлен',p:'Отложено',t:'Взято из сбережений'}[sh.m])};
 }
 function toast(t){const e=$('tt');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)}
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.scr').forEach((s,i)=>s.classList.toggle('on',i==b.dataset.t));render()});
+document.querySelectorAll('.tab').forEach((b,k)=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));document.querySelector('.tabs').style.setProperty('--i',k);document.querySelectorAll('.scr').forEach((s,i)=>s.classList.toggle('on',i==b.dataset.t));render()});
 render();load();
 </script>
 </body>
