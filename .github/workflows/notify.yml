@@ -1,16 +1,20 @@
 name: Ежедневное напоминание
 on:
   schedule:
+    - cron: '30 11 * * *'
     - cron: '30 18 * * *'
   workflow_dispatch:
 jobs:
   notify:
     runs-on: ubuntu-latest
     steps:
-      - name: Ждать до 19:00 UTC (23:00 в Балаково)
+      - name: Ждать до нужного времени
         if: github.event_name == 'schedule'
+        env:
+          SCHED: ${{ github.event.schedule }}
         run: |
-          now=$(date -u +%s); target=$(date -u -d "today 19:00" +%s)
+          h=19; [ "$SCHED" = "30 11 * * *" ] && h=12
+          now=$(date -u +%s); target=$(date -u -d "today $h:00" +%s)
           d=$((target-now))
           if [ $d -gt 0 ] && [ $d -le 2400 ]; then sleep $d; fi
       - name: Отправить сообщение
@@ -18,7 +22,19 @@ jobs:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
           WEBAPP_URL: ${{ secrets.WEBAPP_URL }}
+          SCHED: ${{ github.event.schedule }}
         run: |
+          today=$(TZ=Europe/Saratov date +%F); ym=${today%-??}
+          pay=0
+          for day in 15 25; do
+            w=$(date -d "$ym-$day" +%u); off=0
+            [ "$w" = 6 ] && off=1
+            [ "$w" = 7 ] && off=2
+            [ "$(date -d "$ym-$day -$off day" +%F)" = "$today" ] && pay=1
+          done
+          text="🌙 23:00. Внёс сегодняшние траты?"
+          [ "$SCHED" = "30 11 * * *" ] && text="🕓 16:00. Записал сегодняшние траты?"
+          [ $pay = 1 ] && text="💰 Сегодня день зарплаты: впиши доход. И не забудь внести траты за день."
           curl -sS --fail-with-body -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
             -H 'Content-Type: application/json' \
-            -d "{\"chat_id\":\"${CHAT_ID}\",\"text\":\"🌙 23:00. Внёс сегодняшние траты?\",\"reply_markup\":{\"inline_keyboard\":[[{\"text\":\"Открыть бюджет\",\"web_app\":{\"url\":\"${WEBAPP_URL}\"}}]]}}"
+            -d "{\"chat_id\":\"${CHAT_ID}\",\"text\":\"${text}\",\"reply_markup\":{\"inline_keyboard\":[[{\"text\":\"Открыть бюджет\",\"web_app\":{\"url\":\"${WEBAPP_URL}\"}}]]}}"
