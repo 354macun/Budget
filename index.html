@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Траты</title>
+<meta name="claude:search" content="Прототип мини-приложения для учёта личных трат в стиле iPhone. Круговая диаграмма по категориям, доход минус траты со знаком плюс или минус, лимиты по категориям, сбережения, добавление трат через «Что именно? — Сколько». Тёмная и светлая тема. Похоже на Telegram Mini App для бюджета.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--tx:#000;--t2:#8a8a8e;--line:#e5e5ea;--blue:#007aff;--g:#34c759;--o:#ff9500;--r:#ff3b30;--fill:#e9e9ee;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--card:#1c1c1e;--tx:#fff;--t2:#98989f;--line:#38383a;--blue:#0a84ff;--fill:#2c2c2e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--card:#1c1c1e;--tx:#fff;--t2:#98989f;--line:#38383a;--blue:#0a84ff;--fill:#2c2c2e;color-scheme:dark}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
+body{max-width:480px;margin:0 auto;min-height:100vh}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.97)}
+.scr{display:none;padding:12px 16px 130px}.scr.on{display:block;animation:tin .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes tin{from{opacity:0;transform:translateY(14px)}}
+.top{display:flex;justify-content:space-between;align-items:center;margin:6px 2px 14px}
+h1{font-size:34px;letter-spacing:-.6px;margin:0}
+.sub{color:var(--t2);font-size:15px}
+.ic{width:36px;height:36px;border-radius:50%;background:var(--card);font-size:18px}
+.card{background:var(--card);border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.lab{color:var(--t2);font-size:14px}
+.big{font-size:42px;font-weight:700;letter-spacing:-1.2px;margin:2px 0 6px;font-variant-numeric:tabular-nums}
+.mid{font-size:30px;font-weight:700;letter-spacing:-.8px;font-variant-numeric:tabular-nums}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pos{color:var(--g)}.neg{color:var(--r)}
+.donut{position:relative;width:220px;height:220px;margin:6px auto 14px}
+.donut svg{transform:rotate(-90deg);width:100%;height:100%}
+.donut circle{fill:none;stroke-width:26;transition:stroke-dasharray 1s cubic-bezier(.2,.8,.2,1),opacity .25s,stroke-width .25s;cursor:pointer}
+.mid-t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center}
+.lg{display:flex;align-items:center;gap:10px;padding:10px 4px;border-top:.5px solid var(--line);transition:opacity .25s}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.lg .n{flex:1}.lg .v{font-variant-numeric:tabular-nums;font-weight:600}
+.pct{color:var(--t2);font-size:13px;width:38px;text-align:right}
+.bar{height:8px;border-radius:4px;background:var(--fill);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;border-radius:4px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.cat{padding:14px 0;border-top:.5px solid var(--line)}.cat:first-child{border-top:0}
+.btn{width:100%;background:var(--blue);color:#fff;font-weight:600;padding:15px;border-radius:16px;font-size:17px;margin-bottom:14px}
+.btn[disabled]{opacity:.35}
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:min(380px,calc(100% - 28px));height:62px;border-radius:34px;display:flex;align-items:center;justify-content:space-around;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);box-shadow:0 8px 30px rgba(0,0,0,.18);z-index:5}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:10px;text-align:center;line-height:1.1;color:var(--t2);transition:all .3s cubic-bezier(.3,1.4,.5,1)}
+.tab b{font-size:21px;font-weight:400}
+.tab.on{color:var(--blue)}
+.tab.mid2{flex:1.35;transform:translateY(-12px)}
+.tab.mid2 b{width:60px;height:60px;border-radius:50%;background:var(--card);box-shadow:0 6px 20px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:-2px}
+.tab.mid2.on b{background:var(--blue);filter:none}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .3s;z-index:9}
+.ov.on{opacity:1;pointer-events:auto}
+.sh{position:fixed;left:50%;bottom:0;width:100%;max-width:480px;max-height:92vh;overflow:auto;background:var(--bg);border-radius:28px 28px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,105%);transition:transform .45s cubic-bezier(.2,.9,.25,1);z-index:10}
+.sh.on{transform:translate(-50%,0)}
+.seg{display:flex;background:var(--fill);border-radius:12px;padding:3px;margin:12px 0}
+.seg button{flex:1;padding:8px;border-radius:10px;font-weight:600;font-size:14px;color:var(--t2);transition:all .25s}
+.seg button.on{background:var(--card);color:var(--tx);box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px}
+.chip{background:var(--card);border-radius:14px;padding:10px 4px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:3px;border:2px solid transparent;transition:border-color .2s}
+.chip span{font-size:22px}.chip.on{border-color:var(--blue)}
+.amt{font-size:46px;font-weight:700;text-align:center;margin:4px 0 10px;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.pad button{background:var(--card);border-radius:14px;padding:13px;font-size:22px}
+.toast{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,-90px);background:var(--card);padding:12px 20px;border-radius:30px;box-shadow:0 8px 30px rgba(0,0,0,.2);font-weight:600;z-index:20;transition:transform .45s cubic-bezier(.2,1.2,.3,1)}
+.toast.on{transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+<section class="scr" id="s0"></section>
+<section class="scr on" id="s1"></section>
+<section class="scr" id="s2"></section>
+<nav class="tabs">
+<button class="tab" data-t="0"><b>🏦</b>Сбережения</button>
+<button class="tab mid2 on" data-t="1"><b>◔</b>Главная</button>
+<button class="tab" data-t="2"><b>🧾</b>Траты и сбережения</button>
+</nav>
+<div class="ov" id="ov"></div><div class="sh" id="sh"></div><div class="toast" id="tt"></div>
+<script>
+const CATS=[['Еда','🛒','#ff9500',20000,25000],['Развлечения','🎬','#af52de',3000,5000],['Транспорт','🚌','#5ac8fa',700,1000],['Одежда','👕','#ff2d55',3000,5000],['Рестораны','🍽️','#ff6b35',3000,5000],['Техника','💻','#5856d6',10000,15000],['Здоровье','💊','#30b0c7',1500,3000],['Красота','💄','#ff6482',1500,3000],['Алкоголь','🍷','#a2845e',2000,3000],['Прочее','📦','#8e8e93',0,0]];
+const SHOPS=['Магнит','Пятерочка','Чижик','Победа','КБ'];
+const MN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'],D=new Date(),M=D.getFullYear()+'-'+String(D.getMonth()+1).padStart(2,'0'),LBL=MN[D.getMonth()]+' '+D.getFullYear(),mn=k=>MN[+k.slice(5)-1]+' '+k.slice(0,4);
+let clr=0,clrE=0;
+let S={e:[],i:[],s:[]},ME='Доход',MEM=[],CH=[],Q=Promise.resolve();
+const TG=window.Telegram&&Telegram.WebApp,CS=TG&&TG.CloudStorage,SZ=3000;
+if(TG){TG.ready();TG.expand()}
+const cs=(m,...a)=>new Promise((ok,no)=>CS[m](...a,(e,v)=>e?no(e):ok(v)));
+const save=()=>{Q=Q.then(doSave);return Q};
+async function doSave(){
+const js=JSON.stringify({s:S.s,i:S.i,e:S.e});
+try{localStorage.setItem('sp3',js)}catch(e){}
+if(!CS)return;
+const ch=[];for(let k=0;k<js.length;k+=SZ)ch.push(js.slice(k,k+SZ));
+try{for(let k=0;k<ch.length;k++)if(ch[k]!==CH[k])await cs('setItem','d'+k,ch[k]);
+await cs('setItem','n',String(ch.length));
+for(let k=ch.length;k<CH.length;k++)await cs('removeItem','d'+k);
+CH=ch}catch(e){toast('Не сохранилось в облако Telegram')}}
+async function load(){
+let js=null;
+if(CS){try{const n=+await cs('getItem','n');if(n){const ks=Array.from({length:n},(_,k)=>'d'+k),v=await cs('getItems',ks);CH=ks.map(k=>v[k]);js=CH.join('')}}catch(e){}}
+if(!js){try{js=localStorage.getItem('sp3')}catch(e){}}
+if(js){try{const o=JSON.parse(js);S={e:o.e||[],i:o.i||[],s:o.s||[]}}catch(e){}}
+render()}
+const $=id=>document.getElementById(id);
+const f=n=>Math.round(n).toLocaleString('ru-RU').replace(/\u00a0/g,' ')+' ₽';
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const E=()=>S.e.filter(x=>x[3]===M),I=()=>S.i.filter(x=>x[2]===M);
+const spent=c=>sum(E().filter(x=>x[0]===c).map(x=>x[2]));
+const sv=()=>sum(S.s.map(x=>x.t==='+'?x.a:-x.a));
+const T=()=>({sp:sum(E().map(x=>x[2])),inc:sum(I().map(x=>x[1])),sv:sv()});
+function count(el,to,sg){const t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/800),v=to*(1-Math.pow(1-k,3));el.textContent=(sg&&to>0?'+':'')+f(v);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+function home(){
+const t=T(),net=t.inc-t.sp;
+const data=CATS.map(c=>({n:c[0],c:c[2],v:spent(c[0])})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+const R=87,C=2*Math.PI*R;let off=0;const ring=data.length?'':`<circle cx="110" cy="110" r="${R}" stroke="var(--fill)" stroke-dasharray="${C} 0" style="cursor:default"/>`;
+const segs=data.map((d,i)=>{const L=Math.max(0,d.v/t.sp*C-3);const s=`<circle data-i="${i}" cx="110" cy="110" r="${R}" stroke="${d.c}" stroke-dasharray="0 ${C}" data-d="${L} ${C-L}" stroke-dashoffset="${-off}"/>`;off+=d.v/t.sp*C;return s}).join('');
+$('s1').innerHTML=`<div class="top"><div><h1>Главная</h1><div class="sub">${LBL}</div></div><button class="ic" id="th">◐</button></div>
+<div class="card"><div class="lab">Доход − траты</div><div class="big ${net>0?'pos':net<0?'neg':''}" id="b1">0 ₽</div><div class="row sub"><span>Доход ${f(t.inc)}</span><span>Траты ${f(t.sp)}</span></div></div>
+<div class="card"><div class="lab">Куда ушли деньги</div><div class="donut"><svg viewBox="0 0 220 220">${ring}${segs}</svg><div class="mid-t"><div class="lab" id="dl">Всего</div><div class="mid" id="dv">${f(t.sp)}</div></div></div>
+${data.map((d,i)=>`<div class="lg" data-i="${i}"><i class="dot" style="background:${d.c}"></i><span class="n">${d.n}</span><span class="v">${f(d.v)}</span><span class="pct">${Math.round(d.v/t.sp*100)}%</span></div>`).join('')}</div>`;
+count($('b1'),net,1);
+requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#s1 circle').forEach(c=>c.setAttribute('stroke-dasharray',c.dataset.d))));
+const pick=i=>{document.querySelectorAll('#s1 circle').forEach(c=>{const on=i===null||+c.dataset.i===i;c.style.opacity=on?1:.25;c.style.strokeWidth=i!==null&&on?32:26});document.querySelectorAll('.lg').forEach(l=>l.style.opacity=i===null||+l.dataset.i===i?1:.35);$('dl').textContent=i===null?'Всего':data[i].n;$('dv').textContent=f(i===null?t.sp:data[i].v)};
+let cur=null;document.querySelectorAll('#s1 circle,.lg').forEach(e=>e.onclick=()=>{const i=+e.dataset.i;cur=cur===i?null:i;pick(cur)});
+$('th').onclick=()=>{const d=document.documentElement,dark=d.dataset.theme?d.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;d.dataset.theme=dark?'light':'dark'};
+}
+function spend(){
+$('s2').innerHTML=`<div class="top"><div><h1 style="font-size:28px">Траты и сбережения</h1><div class="sub">Лимиты на месяц</div></div></div>
+<button class="btn" onclick="openSheet('e')">＋ Новая трата</button>
+<div class="card"><div class="row"><span class="lab">Доходы</span><span><button style="color:var(--blue);font-weight:600" onclick="openSheet('i')">＋ Доход</button>${I().length&&!clr?'<button style="color:var(--r);font-weight:600;margin-left:14px" onclick="clr=1;spend()">Очистить</button>':''}</span></div>
+${clr?'<div class="row cat"><span>Очистить все доходы?</span><span><button style="color:var(--r);font-weight:600" onclick="S.i=S.i.filter(x=>x[2]!==M);save();clr=0;render();toast(\'Доходы очищены\')">Да</button><button style="color:var(--blue);font-weight:600;margin-left:14px" onclick="clr=0;spend()">Отмена</button></span></div>':''}
+${I().map(x=>`<div class="row cat"><span>${x[0]}</span><b class="pos">+${f(x[1])}</b></div>`).join('')||'<div class="sub" style="padding-top:10px">Пока нет доходов</div>'}
+<div class="row cat"><span class="lab">Всего</span><b>${f(T().inc)}</b></div></div>
+<div class="card"><div class="row"><span class="lab">Расходы</span>${E().length&&!clrE?'<button style="color:var(--r);font-weight:600" onclick="clrE=1;spend()">Очистить</button>':''}</div>${clrE?'<div class="row cat"><span>Очистить все траты?</span><span><button style="color:var(--r);font-weight:600" onclick="S.e=S.e.filter(x=>x[3]!==M);save();clrE=0;render();toast(\'Траты очищены\')">Да</button><button style="color:var(--blue);font-weight:600;margin-left:14px" onclick="clrE=0;spend()">Отмена</button></span></div>':''}${CATS.map(c=>{const v=spent(c[0]),col=!c[3]?'var(--t2)':v>=c[4]?'var(--r)':v>=c[3]?'var(--o)':'var(--g)',w=c[4]?Math.min(100,v/c[4]*100):0;return `<div class="cat"><div class="row"><span>${c[1]} ${c[0]}</span><b>${f(v)}</b></div>${c[4]?`<div class="bar"><i style="background:${col};--w:${w}%" data-w="${w}"></i></div><div class="sub" style="font-size:12px;margin-top:5px">лимит: ${f(c[3])} / ${f(c[4])}</div>`:''}</div>`}).join('')}</div>`;
+requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#s2 .bar i').forEach(b=>b.style.width=b.dataset.w+'%')));
+}
+function sav(){
+const all=sv(),ms={};S.s.forEach(x=>{const o=ms[x.m]=ms[x.m]||{p:0,g:0};x.t==='+'?o.p+=x.a:o.g+=x.a});let run=0;const rows=Object.keys(ms).sort().map(k=>{const o=ms[k];run+=o.p-o.g;return [k,o,run]}).reverse();
+$('s0').innerHTML=`<div class="top"><div><h1>Сбережения</h1><div class="sub">Накопления</div></div></div>
+<div class="card"><div class="lab">Всего накоплено</div><div class="big" id="b3">0 ₽</div></div>
+<div class="row" style="gap:10px"><button class="btn" onclick="openSheet('p')">＋ Отложить</button><button class="btn" style="background:var(--fill);color:var(--tx)" onclick="openSheet('t')">− Взять</button></div>
+<div class="card"><div class="lab">По месяцам</div>${rows.map(r=>`<div class="cat"><div class="row"><b>${mn(r[0])}</b><b class="${r[1].p-r[1].g<0?'neg':'pos'}">${r[1].p-r[1].g>0?'+':''}${f(r[1].p-r[1].g)}</b></div><div class="row sub" style="font-size:13px;margin-top:4px"><span>отложено ${f(r[1].p)}</span><span>взято ${f(r[1].g)}</span><span>итого ${f(r[2])}</span></div></div>`).join('')||'<div class="sub" style="padding-top:10px">Пока пусто. Нажми «Отложить».</div>'}</div>`;
+count($('b3'),all);
+}
+const render=()=>{home();spend();sav()};
+let sh={m:'e',c:null,sub:null,w:ME,a:''};
+function openSheet(m){sh={m,c:null,sub:null,w:ME,a:''};drawSheet();$('ov').classList.add('on');$('sh').classList.add('on')}
+function closeSheet(){$('ov').classList.remove('on');$('sh').classList.remove('on')}
+$('ov').onclick=closeSheet;
+function drawSheet(){
+const ok=+sh.a>0&&(sh.m!=='e'||(sh.c&&(sh.c!=='Еда'||sh.sub)))&&(sh.m!=='t'||+sh.a<=sv());
+const what=sh.m==='e'?`<div class="lab">Что именно?</div><div class="chips">${CATS.map(c=>`<button class="chip ${sh.c===c[0]?'on':''}" data-c="${c[0]}"><span>${c[1]}</span>${c[0]}</button>`).join('')}</div>${sh.c==='Еда'?`<div class="lab">Какой магазин?</div><div class="chips">${SHOPS.map(s=>`<button class="chip ${sh.sub===s?'on':''}" data-s="${s}">${s}</button>`).join('')}</div>`:''}`
+:sh.m==='i'&&MEM.length>1?`<div class="lab">Чей доход?</div><div class="chips" style="grid-template-columns:1fr 1fr">${MEM.map(w=>`<button class="chip ${sh.w===w?'on':''}" data-w="${w}">${w}</button>`).join('')}</div>`:'';
+$('sh').innerHTML=`<div class="row"><b style="font-size:20px">${{e:'Новая трата',i:'Новый доход',p:'Отложить',t:'Взять из сбережений'}[sh.m]}</b><button class="ic" style="background:var(--fill)" onclick="closeSheet()">✕</button></div>
+<div class="seg">${(sh.m==='e'||sh.m==='i'?[['e','Трата'],['i','Доход']]:[['p','Отложить'],['t','Взять']]).map(x=>`<button class="${sh.m===x[0]?'on':''}" data-m="${x[0]}">${x[1]}</button>`).join('')}</div>
+${what}<div class="lab">Сколько?${sh.m==='t'?' (доступно '+f(sv())+')':''}</div><div class="amt">${sh.a?(+sh.a).toLocaleString('ru-RU').replace(/\u00a0/g,' '):'0'} ₽</div>
+<div class="pad">${[1,2,3,4,5,6,7,8,9,'00',0,'⌫'].map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div>
+<button class="btn" id="sv" style="margin:0" ${ok?'':'disabled'}>Сохранить</button>`;
+const q=(s,fn)=>$('sh').querySelectorAll(s).forEach(e=>e.onclick=()=>fn(e));
+q('[data-m]',e=>{sh.m=e.dataset.m;sh.c=sh.sub=null;drawSheet()});
+q('[data-c]',e=>{sh.c=e.dataset.c;sh.sub=null;drawSheet()});
+q('[data-s]',e=>{sh.sub=e.dataset.s;drawSheet()});
+q('[data-w]',e=>{sh.w=e.dataset.w;drawSheet()});
+q('[data-k]',e=>{const k=e.dataset.k;sh.a=k==='⌫'?sh.a.slice(0,-1):(sh.a+k).replace(/^0+/,'').slice(0,8);drawSheet()});
+$('sv').onclick=()=>{if(!ok)return;const a=+sh.a;if(sh.m==='e')S.e.push([sh.c,sh.sub||'',a,M]);else if(sh.m==='i')S.i.push([sh.w,a,M]);else S.s.push({t:sh.m==='p'?'+':'-',a,m:M});save();closeSheet();render();toast({e:'Трата добавлена',i:'Доход добавлен',p:'Отложено',t:'Взято из сбережений'}[sh.m])};
+}
+function toast(t){const e=$('tt');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.scr').forEach((s,i)=>s.classList.toggle('on',i==b.dataset.t));render()});
+render();load();
+</script>
+</body>
+</html>
