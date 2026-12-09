@@ -1,0 +1,24 @@
+name: Ежедневное напоминание
+on:
+  schedule:
+    - cron: '30 18 * * *'
+  workflow_dispatch:
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ждать до 19:00 UTC (23:00 в Балаково)
+        if: github.event_name == 'schedule'
+        run: |
+          now=$(date -u +%s); target=$(date -u -d "today 19:00" +%s)
+          d=$((target-now))
+          if [ $d -gt 0 ] && [ $d -le 2400 ]; then sleep $d; fi
+      - name: Отправить сообщение
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+          WEBAPP_URL: ${{ secrets.WEBAPP_URL }}
+        run: |
+          curl -sS --fail-with-body -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
+            -H 'Content-Type: application/json' \
+            -d "{\"chat_id\":\"${CHAT_ID}\",\"text\":\"🌙 23:00. Внёс сегодняшние траты?\",\"reply_markup\":{\"inline_keyboard\":[[{\"text\":\"Открыть бюджет\",\"web_app\":{\"url\":\"${WEBAPP_URL}\"}}]]}}"
