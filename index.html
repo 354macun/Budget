@@ -60,6 +60,9 @@ h1{font-size:34px;letter-spacing:-.6px;margin:0}
 .pad button{background:var(--card);border-radius:14px;padding:13px;font-size:22px}
 .toast{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,-90px);background:var(--card);padding:12px 20px;border-radius:30px;box-shadow:0 8px 30px rgba(0,0,0,.2);font-weight:600;z-index:20;transition:transform .45s cubic-bezier(.2,1.2,.3,1)}
 .toast.on{transform:translate(-50%,0)}
+.ic[disabled]{opacity:.3}
+.ch{display:flex;align-items:flex-end;gap:6px;height:140px}.ch>div{flex:1;display:flex;align-items:flex-end;gap:2px;height:100%}.ch i{flex:1;border-radius:4px 4px 0 0;height:0;transition:height .8s cubic-bezier(.2,.8,.2,1)}
+.lb{display:flex;gap:6px;margin-top:6px;font-size:11px;color:var(--t2)}.lb span{flex:1;text-align:center}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -68,10 +71,12 @@ h1{font-size:34px;letter-spacing:-.6px;margin:0}
 <section class="scr" id="s0"></section>
 <section class="scr on" id="s1"></section>
 <section class="scr" id="s2"></section>
+<section class="scr" id="s3"></section>
 <nav class="tabs">
 <button class="tab" data-t="0"><b>🏦</b>Сбережения</button>
 <button class="tab mid2 on" data-t="1"><b>◔</b>Главная</button>
 <button class="tab" data-t="2"><b>🧾</b>Траты и сбережения</button>
+<button class="tab" data-t="3"><b>📊</b>Статистика</button>
 </nav>
 <div class="ov" id="ov"></div><div class="sh" id="sh"></div><div class="toast" id="tt"></div>
 <script>
@@ -140,7 +145,36 @@ $('s0').innerHTML=`<div class="top"><div><h1>Сбережения</h1><div class
 <div class="card"><div class="lab">По месяцам</div>${rows.map(r=>`<div class="cat"><div class="row"><b>${mn(r[0])}</b><b class="${r[1].p-r[1].g<0?'neg':'pos'}">${r[1].p-r[1].g>0?'+':''}${f(r[1].p-r[1].g)}</b></div><div class="row sub" style="font-size:13px;margin-top:4px"><span>отложено ${f(r[1].p)}</span><span>взято ${f(r[1].g)}</span><span>итого ${f(r[2])}</span></div></div>`).join('')||'<div class="sub" style="padding-top:10px">Пока пусто. Нажми «Отложить».</div>'}</div>`;
 count($('b3'),all);
 }
-const render=()=>{home();spend();sav()};
+const MS=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'],pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),TDY=()=>ymd(new Date());
+const dE=x=>x[4]||x[3]+'-01',dI=x=>x[3]||x[2]+'-01';
+let sp='w',off=0;
+function stats(){
+const n=new Date();let bk,lab;
+if(sp==='w'){const d=new Date(n.getFullYear(),n.getMonth(),n.getDate()-((n.getDay()+6)%7)+off*7),e=new Date(d.getFullYear(),d.getMonth(),d.getDate()+6);
+bk=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map((t,k)=>{const s=ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()+k));return [t,s,s]});
+lab=d.getDate()+' '+MS[d.getMonth()]+' – '+e.getDate()+' '+MS[e.getMonth()]}
+else if(sp==='m'){const b=new Date(n.getFullYear(),n.getMonth()+off,1),y=b.getFullYear(),m=b.getMonth(),ym=y+'-'+pad(m+1),L=new Date(y,m+1,0).getDate();
+bk=[[1,7],[8,14],[15,21],[22,28],[29,L]].filter(r=>r[0]<=L).map(r=>{const h=Math.min(r[1],L);return [r[0]===h?''+h:r[0]+'–'+h,ym+'-'+pad(r[0]),ym+'-'+pad(h)]});
+lab=MN[m]+' '+y}
+else{const y=n.getFullYear()+off;bk=MS.map((t,k)=>[t,y+'-'+pad(k+1)+'-01',y+'-'+pad(k+1)+'-31']);lab=''+y}
+const lo=bk[0][1],hi=bk[bk.length-1][2],ee=S.e.filter(x=>dE(x)>=lo&&dE(x)<=hi),ii=S.i.filter(x=>dI(x)>=lo&&dI(x)<=hi);
+const inc=sum(ii.map(x=>x[1])),tsp=sum(ee.map(x=>x[2])),df=inc-tsp;
+const bs=bk.map(b=>[b[0],sum(ii.filter(x=>dI(x)>=b[1]&&dI(x)<=b[2]).map(x=>x[1])),sum(ee.filter(x=>dE(x)>=b[1]&&dE(x)<=b[2]).map(x=>x[2]))]);
+const mx=Math.max(1,...bs.map(b=>Math.max(b[1],b[2])));
+const cats=CATS.map(c=>[c,sum(ee.filter(x=>x[0]===c[0]).map(x=>x[2]))]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+$('s3').innerHTML=`<div class="top"><div><h1>Статистика</h1></div></div>
+<div class="seg">${[['w','Неделя'],['m','Месяц'],['y','Год']].map(x=>`<button class="${sp===x[0]?'on':''}" onclick="sp='${x[0]}';off=0;stats()">${x[1]}</button>`).join('')}</div>
+<div class="row" style="margin:0 4px 12px"><button class="ic" onclick="off--;stats()">‹</button><b>${lab}</b><button class="ic" onclick="off++;stats()" ${off>=0?'disabled':''}>›</button></div>
+<div class="card"><div class="lab">Расхождение (доход − траты)</div><div class="big ${df>0?'pos':df<0?'neg':''}" id="sd">0 ₽</div><div class="row sub"><span>Доход <b class="pos">${f(inc)}</b></span><span>Траты <b class="neg">${f(tsp)}</b></span></div></div>
+<div class="card"><div class="row"><span class="lab">Доходы и траты</span><span class="sub" style="font-size:12px"><i class="dot" style="display:inline-block;background:var(--g)"></i> доход <i class="dot" style="display:inline-block;background:var(--o);margin-left:8px"></i> траты</span></div>
+<div class="ch" style="margin-top:14px">${bs.map(b=>`<div><i style="background:var(--g)" data-h="${b[1]/mx*100}"></i><i style="background:var(--o)" data-h="${b[2]/mx*100}"></i></div>`).join('')}</div>
+<div class="lb">${bs.map(b=>`<span>${b[0]}</span>`).join('')}</div></div>
+<div class="card"><div class="lab">Траты по категориям</div>${cats.map(x=>`<div class="cat"><div class="row"><span>${x[0][1]} ${x[0][0]}</span><b>${f(x[1])}</b></div><div class="bar"><i style="background:${x[0][2]}" data-w="${x[1]/tsp*100}"></i></div></div>`).join('')||'<div class="sub" style="padding-top:10px">Нет трат за этот период</div>'}</div>`;
+count($('sd'),df,1);
+requestAnimationFrame(()=>requestAnimationFrame(()=>{document.querySelectorAll('#s3 .ch i').forEach(i=>{const h=+i.dataset.h;i.style.height=(h>0?Math.max(h,2):0)+'%'});document.querySelectorAll('#s3 .bar i').forEach(b=>b.style.width=b.dataset.w+'%')}));
+}
+const render=()=>{home();spend();sav();stats()};
 let sh={m:'e',c:null,sub:null,w:ME,a:''};
 function openSheet(m){sh={m,c:null,sub:null,w:ME,a:''};drawSheet();$('ov').classList.add('on');$('sh').classList.add('on')}
 function closeSheet(){$('ov').classList.remove('on');$('sh').classList.remove('on')}
@@ -160,7 +194,7 @@ q('[data-c]',e=>{sh.c=e.dataset.c;sh.sub=null;drawSheet()});
 q('[data-s]',e=>{sh.sub=e.dataset.s;drawSheet()});
 q('[data-w]',e=>{sh.w=e.dataset.w;drawSheet()});
 q('[data-k]',e=>{const k=e.dataset.k;sh.a=k==='⌫'?sh.a.slice(0,-1):(sh.a+k).replace(/^0+/,'').slice(0,8);drawSheet()});
-$('sv').onclick=()=>{if(!ok)return;const a=+sh.a;if(sh.m==='e')S.e.push([sh.c,sh.sub||'',a,M]);else if(sh.m==='i')S.i.push([sh.w,a,M]);else S.s.push({t:sh.m==='p'?'+':'-',a,m:M});save();closeSheet();render();toast({e:'Трата добавлена',i:'Доход добавлен',p:'Отложено',t:'Взято из сбережений'}[sh.m])};
+$('sv').onclick=()=>{if(!ok)return;const a=+sh.a;if(sh.m==='e')S.e.push([sh.c,sh.sub||'',a,M,TDY()]);else if(sh.m==='i')S.i.push([sh.w,a,M,TDY()]);else S.s.push({t:sh.m==='p'?'+':'-',a,m:M});save();closeSheet();render();toast({e:'Трата добавлена',i:'Доход добавлен',p:'Отложено',t:'Взято из сбережений'}[sh.m])};
 }
 function toast(t){const e=$('tt');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.scr').forEach((s,i)=>s.classList.toggle('on',i==b.dataset.t));render()});
