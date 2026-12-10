@@ -8,16 +8,24 @@ jobs:
   notify:
     runs-on: ubuntu-latest
     steps:
-      - name: Ждать до нужного времени
-        if: github.event_name == 'schedule'
+      - name: Проверить время
+        id: t
         env:
           SCHED: ${{ github.event.schedule }}
+          EVENT: ${{ github.event_name }}
         run: |
+          if [ "$EVENT" != "schedule" ]; then echo "send=1" >> "$GITHUB_OUTPUT"; exit 0; fi
           h=19; [ "$SCHED" = "30 11 * * *" ] && h=12
           now=$(date -u +%s); target=$(date -u -d "today $h:00" +%s)
           d=$((target-now))
-          if [ $d -gt 0 ] && [ $d -le 2400 ]; then sleep $d; fi
+          if [ $d -gt 2400 ] || [ $d -lt -1800 ]; then
+            echo "Запуск не вовремя (сдвиг $d сек), сообщение не отправляю"
+            echo "send=0" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          [ $d -gt 0 ] && sleep $d
+          echo "send=1" >> "$GITHUB_OUTPUT"
       - name: Отправить сообщение
+        if: steps.t.outputs.send == '1'
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
